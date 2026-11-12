@@ -1,0 +1,33 @@
+{
+  "hardware": "Apple M2",
+  "platform": "macOS-15.5-arm64-arm-64bit",
+  "python": "3.12.14",
+  "sources": 100,
+  "seconds_per_source": 2,
+  "channels": 2,
+  "sample_rate": 16000,
+  "variants": 1,
+  "baseline": true,
+  "peak_rss_mib": 190.9375,
+  "elapsed_seconds": 9.515985917008948,
+  "report": {
+    "completed": 100,
+    "failed": 0,
+    "items_completed": 200,
+    "items_failed": 0,
+    "known_items_pending": 0,
+    "pending": 0,
+    "pid": 80863,
+    "running": 0,
+    "sources_total": 100,
+    "split_sources": {
+      "test": 0,
+      "train": 100,
+      "validation": 0
+    },
+    "state": "completed",
+    "elapsed_seconds": 9.51509541698033,
+    "unfinished_sources": 0,
+    "current_source": "08731a3a41b7ec2091e23e0ff02813b81b3b07fa44d2be3309b68ab8d571090f"
+  }
+}

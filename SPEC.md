@@ -1,6 +1,6 @@
 # WaveForge product specification
 
-Status: approved planning baseline; no application functionality has been implemented or tested. This document defines intended behavior, not a report of working features.
+Status: approved product contract with an integrated implementation. Automated numerical, dataset, export and UI evidence is recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). Full release acceptance remains partial until the manual visual/playback checklist and hosted CI validation are completed. Requirements below remain authoritative.
 
 ## 1. Purpose and scope
 
@@ -114,7 +114,7 @@ Retain explicit channel axes: waveform `[channels, samples]`; features `[channel
 
 ## 6. Acceptance criteria
 
-These are future acceptance gates, not completed checks.
+These are acceptance gates. Current evidence and remaining verification are tracked in TASKS.md and docs/VERIFICATION.md; implementation alone does not establish acceptance.
 
 | Gate | Requirements | Measurable evidence |
 | --- | --- | --- |

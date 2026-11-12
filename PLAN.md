@@ -1,6 +1,6 @@
 # WaveForge technical architecture
 
-Status: proposed implementation design for the approved [product specification](SPEC.md). No dependencies have been installed or application behavior verified. The roadmap is in [TASKS.md](TASKS.md).
+Status: implemented architecture for the approved [product specification](SPEC.md). Exact dependencies are locked in uv.lock; verified behavior and remaining acceptance work are recorded in [TASKS.md](TASKS.md) and [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Architecture and technology choices
 
@@ -31,7 +31,7 @@ Waveform export may end before feature extraction. Segmentation, when requested,
 
 ### Data contracts
 
-These names describe future internal interfaces; no public API exists yet.
+These contracts are implemented as typed dataclasses and module-level APIs under src/waveforge. Configuration and export schemas are version 1.
 
 | Contract | Required information |
 | --- | --- |
@@ -145,9 +145,9 @@ Use the same arrays for statistics, plots, and export. Show decoded original and
 
 Use common dB references and color ranges for comparable before/after plots; per-panel relative normalization must be explicit. Waveform methods can show transformed playback. Feature-only methods show the preceding waveform with a clear label, never a fabricated inverse waveform. Any playback gain is a display concern and must not change numerical results.
 
-## Proposed repository structure
+## Repository structure
 
-This is a future layout, not directories to create during documentation setup.
+The implementation follows these package boundaries. Supporting evidence lives in docs/.
 
 ```text
 waveforge/
@@ -180,16 +180,32 @@ Tests accompany every roadmap stage. Use short generated silence, tones, impulse
 - UI/integration: actionable errors, stale previews, stage selection, controls reaching core config, and reruns not duplicating jobs. Use Streamlit test support where possible plus a manual plot/playback checklist.
 - Resource behavior: compare runs with increasing file counts at fixed maximum recording size; verify tensor memory does not grow with corpus size. Measure and publish RSS, hardware, dataset size/duration, and elapsed time before setting absolute performance gates.
 
-Plan Ruff, mypy, and pytest in CI once the scaffold exists. Codec integrations need an explicit FFmpeg-enabled environment; skipped tests must be visible and cannot count as full format acceptance. No CI or test files are created by this documentation task.
+Ruff, mypy and pytest are configured locally and in .github/workflows/ci.yml. Codec integrations require FFmpeg/ffprobe; missing binaries produce visible skips and cannot establish format acceptance. The hosted workflow has not yet run; local codec tests ran without skips.
 
 ## Open decisions and assumptions
 
 | Item | Baseline/default | Resolution gate |
 | --- | --- | --- |
-| Dependency versions/platforms | Python 3.12 proposed; no versions claimed tested | T1.1 validates packages and platform support before lockfile commitment. |
-| Resource limits | One worker, one active source/variant; reject oversized items | T5.3 sets initial configurable guards; T7.3 measures limits on declared hardware. |
+| Dependency versions/platforms | Python 3.12.14 / macOS 15.5 arm64 verified, exact package versions in uv.lock | Linux CPU-only Torch is configured in CI but hosted execution remains unverified; Windows worker is unsupported. |
+| Resource limits | One POSIX-locked subprocess per user; default 256 MiB array/preview and 1 GiB file guards | T7.3 measured 10/100 fixed-size sources on Apple M2; see docs/VERIFICATION.md. These are not process-RSS caps. |
 | RIR assets | User-provided files with provenance; no bundled collection | T3.4 validates format/channel rules; bundling requires license review and a separate decision. |
 | Timestamped annotations | Untimed labels/transcripts supported; reject unsupported time transformations | T5.1 documents import constraints; aligned formats need a later explicit design. |
 | Research compatibility | Paper configuration, documented reference differences, independent implementation | T3.5 records reference revision and checks discrete envelope behavior; no training/accuracy claims. |
 
-No database migration or deployed rollout is needed for this empty repository. Configuration and export schema identifiers are compatibility mechanisms, not separate application releases. Future breaking changes require explicit migration/rejection behavior and documentation. After this documentation task, the first implementation work is the typed data/configuration foundation and tested WAV ingestion; implementation requires a subsequent instruction.
+No database migration or deployed rollout is needed for this empty repository. Configuration and export schema identifiers are compatibility mechanisms, not separate application releases. Future breaking changes require explicit migration/rejection behavior and documentation. The integrated implementation is authorized by the current user request. Remaining acceptance work is explicitly tracked in TASKS.md; it is not hidden behind a complete-release claim.
+
+
+## Implemented conventions and bounded choices (2026-11-12)
+
+- Python 3.12 only is the validated package boundary. PyTorch remains an optional export-only dependency; the Linux resolver uses its CPU index. Runtime dependencies and development tools are separate. The launcher binds loopback and disables Streamlit telemetry by default.
+- `AudioBuffer`/`FeatureTensor` live in `contracts.py`; immutable config in `config/`; processing results and stable RNG contexts in `pipeline/`. Dataset `ExportRecord` and `Writer` precede concrete serializers. Preview retains one realization; batch retains no historical stage arrays.
+- Preprocessing resampling resolves output length with `ceil`. Speed/stretch use nearest integer with ties-to-even. Phase-vocoder implementation calls librosa STFT, phase_vocoder and ISTFT explicitly: the 0.11 convenience wrapper forwards `pad_mode` to an ISTFT API that rejects it. The explicit calls preserve the planned algorithm and expose all chosen settings.
+- Noncentered frame centers use `floor((n_fft-win_length)/2) + (win_length-1)/2` samples from each FFT frame start. Centered coordinates remain `m*hop/sr`. Mel coordinates are the interior triangle centers, plotted as bin indices with Hz ticks. Natural log ignores dB reference/clipping fields by definition. Feature normalization divides by `max(std, epsilon)` and records fitted means/denominators over valid frames.
+- RNG derivation serializes `[version, root, source_id, content_sha256, segment_id, variant, stage_id, purpose]` as compact ASCII JSON, SHA-256 hashes it, and takes the first 16 bytes as a big-endian integer for explicit PCG64. Config hash is provenance only. Gate and parameter streams are independent. Baseline uses variant 0 and augmentation disabled; derived variants start at 1.
+- FadeOutIn reference `perturb.py` last-change commit `74a25ca418bd566f97c16e36a1cc336fb7545fc6` (2025-08-16), inspected 2026-11-12. Implementation is independently written from the SPEC equations; no external code/assets are copied. The research configuration and constructor discrepancy remain unchanged.
+- Automatic splits union exact-file hashes and supplied groups transitively, then use a stable SHA-256 group order and source-count deficit allocation, reserving enough groups for requested nonempty splits. Supplied splits override ratio targets, with conflicts rejected. Achieved counts are always recorded. Default source IDs are path hashes; explicit IDs are recommended for source-folder portability.
+- Fixed output policies are variable/pad/crop; fixed lengths use the last tensor axis. A `segment_samples` option independently splits the preprocessed waveform before stochastic stages and retains the final short segment. For waveform+feature output, fixed lengths are rejected because samples and frames have different units. Padding is zero in the selected tensor's units and is excluded by the recorded valid interval; it is not necessarily acoustic silence in Log-Mel. Transcript-bearing segmentation/cropping is blocked when it would remove utterance content; deterministic trims with transcripts are conservatively rejected at submission.
+- The worker snapshot includes records, config, options, split policy and RIR hashes. Changed source/RIR assets are rejected. Status counts describe sources; separate item counters describe successful/failed exports, and unfinished source counts describe partial jobs. No durable resume is promised. A process-level `flock` prevents concurrent numerical workers across UI sessions on macOS/Linux. Worker PID liveness plus disk terminal status detects ordinary interruption; status files must be kept with the job.
+- Export temp files are fsynced then hard-linked into place within the destination filesystem, avoiding an overwrite race. Success manifest rows follow publication of every selected artifact. Internal owned status files use atomic replacement. A crash can leave unreferenced artifacts or a partial last JSONL line; these are not successful manifest rows. Consumers should ignore an incomplete final line after interruption. Filesystems must support local atomic rename and hard links; remote/network filesystems have not been validated.
+- Guards bound principal arrays and retained previews, not the sum of all library workspaces or process RSS. FFmpeg fallback bounds decoded output even if duration metadata is missing. Full recordings are decoded before preprocessing/segmentation; guards reject oversized inputs rather than silently switching to chunked DSP. Default 256 MiB/1 GiB limits are adjustable. Per-source metadata indexing may grow with corpus size; audio/tensor lifetime and 10-vs-100-source RSS evidence are recorded separately.
+- UI parameter forms map to core config; advanced JSON permits repeat stages. Preview signatures include source/RIR size and modification time, configuration, track and variant. A context-matched segment preview is available in the Python API; the UI preview itself operates on a whole input file with optional deterministic trim.
