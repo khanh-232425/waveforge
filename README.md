@@ -1,57 +1,104 @@
 # WaveForge
 
-Audio preprocessing, augmentation, and tensor generation for AI research.
+**A guided audio preprocessing and augmentation workbench for reproducible research.**
 
-WaveForge is a planned interactive application for turning audio recordings into reproducible, training-ready numerical datasets. It will help researchers inspect signal-processing stages, compare augmentation pipelines, and export tensors with the information needed to reproduce them.
+WaveForge turns audio and video recordings into inspectable numerical tensors.
+Researchers can configure a processing pipeline, compare actual waveforms and
+spectrograms, and export datasets with source lineage, sampled parameters, and seeds.
+A dark, desktop-first interface guides the process across five screens.
 
-**Development status: specification and technical planning. The application is not implemented.** This repository currently contains project documentation; the capabilities below are planned, not available functionality.
+This independent implementation is published on **`waveforge_v1`**. It is a local,
+single-user application; it does not train neural networks or reproduce paper presets.
 
-## Intended audience
+## Get started
 
-- Speech and audio researchers preparing experiments and machine-learning datasets.
-- Students learning how waveform processing affects spectrograms and numerical features.
-- Practitioners who need reusable preprocessing pipelines and traceable dataset exports.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[FFmpeg/ffprobe](https://ffmpeg.org/download.html), then run:
 
-The initial target is a local, single-user browser application for workstation datasets containing thousands of recordings. Neural-network training is outside the project scope.
+```sh
+git clone --branch waveforge_v1 --single-branch https://github.com/khanh-232425/waveforge.git
+cd waveforge
+uv python install 3.12
+uv sync --locked --no-dev --extra torch
+uv run --locked --no-dev --extra torch streamlit run app.py
+```
 
-## Planned capabilities
+Open [localhost:8551](http://localhost:8551). Keep the terminal running; stop the
+server with Ctrl+C. No GPU is required. Omitting `--extra torch` from both commands
+provides NumPy-only exports.
 
-- Import WAV, MP3, FLAC, M4A, and audio tracks from MP4, with additional formats where the installed decoder supports them.
-- Inspect metadata and configure resampling, channel handling, trimming, and normalization.
-- Generate customizable STFT, Mel, and Log-Mel spectrograms from actual numerical data.
-- Combine speed perturbation, time stretching, white noise, room impulse response (RIR), FadeOutIn, and SpecAugment with probabilities and reproducible seeds.
-- Compare original, augmented, and intermediate waveforms and spectrograms, including tensor shapes, dtypes, and statistics.
-- Build datasets with labels or transcripts, configurable variants, source-safe train/validation/test splits, and bounded-memory processing.
-- Export actual `.pt`, `.npy`, and `.npz` tensors with machine-readable metadata and manifests.
+**[Complete download, installation, and deployment guide](docs/DEPLOYMENT.md)** —
+includes ZIP downloads, macOS/Linux/Windows setup, private remote deployment,
+persistent data, updates, sharing, troubleshooting, and developer commands.
 
-FadeOutIn will follow the waveform-domain research method described by [Mengke and Mihajlik (2026)](https://link.springer.com/article/10.1186/s13636-026-00451-8). Its research configuration and reference discrepancies are documented in [SPEC.md](SPEC.md#fadeoutin-research-contract).
+## Workflow
 
-## Planned workflow
-
-1. Import recordings and optional labels or transcripts.
-2. Inspect metadata and choose preprocessing settings.
-3. Configure waveform augmentations, feature extraction, and compatible feature augmentations.
-4. Preview stages and compare numerical outputs.
-5. Assign source groups to dataset splits and configure augmented variants.
-6. Execute the shared pipeline and export tensors, metadata, and processing reports.
-
-## Planned technical setup
-
-The proposed stack is Python 3.12, Streamlit, NumPy, SciPy, librosa, SoundFile, FFmpeg/ffprobe, and Plotly. PyTorch will provide `.pt` export. A UI-independent processing core will serve both interactive previews and a local batch worker.
-
-Dependency management is planned around uv, a project manifest, and a committed lockfile. Automated verification will use pytest, Ruff, and type checking. Compatible package versions and platform support have not yet been tested. Installation and launch instructions will be added after the application scaffold and dependency checks exist.
-
-## Project documentation
-
-| Document | Purpose |
+| Screen | What you do |
 | --- | --- |
-| [SPEC.md](SPEC.md) | Product requirements, workflows, acceptance criteria, and edge cases |
-| [PLAN.md](PLAN.md) | Technical architecture, numerical contracts, decisions, and open questions |
-| [TASKS.md](TASKS.md) | Dependency-ordered development roadmap and completion criteria |
-| [AGENTS.md](AGENTS.md) | Persistent development instructions for Codex and contributors |
+| Data selection | Import uploads, folders, or manifests; inspect metadata, audio tracks, and eligibility |
+| Pipeline library | Create, import, duplicate, rename, export, and delete reusable JSON pipelines |
+| Workspace | Configure ordered stages, enable techniques independently of selection, apply edits, and preview real data |
+| Review & run | Review files, settings, seeds, variants, splits, and destination; confirm an immutable run |
+| Results | Inspect tensors, plots, intermediates, provenance, progress/errors, and numerical downloads |
 
-WaveForge uses lightweight Spec-Driven Development: define behavior in the specification, explain the implementation approach in the architecture plan, and track implementation and validation in the roadmap. The stages build one integrated application.
+Saving augmentation edits changes the draft. Saving the pipeline is a separate
+confirmed action. Running a draft does not overwrite a saved pipeline.
 
-## License
+## Capabilities
 
-WaveForge is licensed under the [MIT License](LICENSE). External audio datasets, RIR assets, and reference implementations retain their own licenses.
+- Decode WAV, MP3, FLAC, M4A, MP4 audio tracks, and other installed-decoder formats.
+- Trim, handle channels explicitly, resample, and normalize amplitude.
+- Produce STFT magnitude/power, Mel, and Log-Mel features with documented axes and units.
+- Apply speed perturbation, pitch-preserving time stretching, white noise, RIR
+  convolution, FadeOutIn, and SpecAugment with reproducible random decisions.
+- Group sources and exact duplicates before train/validation/test splitting;
+  augment training data only by default.
+- Export float32 waveform `[C,T]` or feature `[C,F,K]` tensors as `.npy`, `.npz`, or
+  `.pt`, alongside configuration, environment, metadata, and dataset manifests.
+
+For a single-file experiment set split fractions to **1 / 0 / 0**. Default
+0.8/0.1/0.1 splits require at least three independent groups. RIR files are
+user-provided; no asset collection is bundled.
+
+## Repository map
+
+```text
+app.py                  Streamlit entrypoint
+src/waveforge/          Configuration, decoding, DSP, datasets, jobs, exports, UI
+tests/                  Numerical, codec, state, export, visualization, and UI tests
+scripts/                Synthetic demo generator and resource benchmark
+.streamlit/config.toml  Dark theme and loopback port 8551
+pyproject.toml          Runtime, optional export, and development dependencies
+uv.lock                 Resolved dependency versions
+docs/                   Project overview, deployment, architecture, verification
+SPEC.md                 Product contract
+PLAN.md                 Original design rationale and links to concrete decisions
+TASKS.md                Evidence-based progress and remaining acceptance work
+AGENTS.md               Contributor/agent conventions
+LICENSE                 MIT license
+```
+
+Application data defaults to `.cache/waveforge/`; set `WAVEFORGE_DATA` to use an
+external persistent directory. Local environments, uploaded media, and generated
+exports are not source files and are excluded from Git. Download the branch ZIP
+from GitHub to share a clean project, rather than zipping a used working directory.
+
+## Status and documentation
+
+The prior implementation verification recorded **53 passing tests**, type/lint/format
+checks, required-codec fixtures, and a successful five-screen browser workflow on
+macOS arm64 with Python 3.12. See [verification details](docs/VERIFICATION.md).
+Tests were not rerun during the subsequent documentation and folder cleanup.
+
+Maximum-size previews, actual disk-full/worker-crash recovery, physical audio
+playback, additional platforms, and hosted CI remain acceptance work. The app has
+explicit resource guards, one worker per job, no durable resume, and no public
+multi-user hosting/authentication layer. Untimed transcripts are preserved;
+unsupported timestamp transformations and transcript segmentation are rejected.
+
+- [Project description](docs/PROJECT.md)
+- [Download and deployment](docs/DEPLOYMENT.md)
+- [Architecture and numerical conventions](docs/ARCHITECTURE.md)
+- [Product specification](SPEC.md) and [remaining tasks](TASKS.md)
+
+MIT licensed. User-provided recordings and RIRs retain their own licenses.

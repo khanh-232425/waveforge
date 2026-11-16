@@ -1,6 +1,8 @@
 # WaveForge product specification
 
-Status: approved planning baseline; no application functionality has been implemented or tested. This document defines intended behavior, not a report of working features.
+Status: product contract for the independent guided implementation. Implementation and verification evidence are tracked in [TASKS.md](TASKS.md) and [architecture record](docs/ARCHITECTURE.md); requirements here do not imply completed acceptance.
+
+The guided branch uses five screens: Data selection → Pipeline library → Pipeline workspace → Review & run → Results. Augmentation edits, pipeline draft, saved JSON, and immutable confirmed run are separate states. Saving stage edits does not save the pipeline. Pipeline save/delete and processing run require explicit confirmation. Unapplied edits must be saved or explicitly discarded; running an unsaved draft never overwrites a saved pipeline. Grey/green indicate disabled/enabled techniques, an outline indicates selection, red indicates invalid settings, and amber indicates unapplied/unsaved changes.
 
 ## 1. Purpose and scope
 

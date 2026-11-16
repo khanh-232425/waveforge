@@ -1,6 +1,6 @@
 # WaveForge technical architecture
 
-Status: proposed implementation design for the approved [product specification](SPEC.md). No dependencies have been installed or application behavior verified. The roadmap is in [TASKS.md](TASKS.md).
+Status: original design rationale, now being maintained independently on `waveforge_v1`. The guided screen structure and concrete decisions in [architecture record](docs/ARCHITECTURE.md) supersede proposed defaults/layout below where explicitly noted. Actual verification is recorded in [TASKS.md](TASKS.md).
 
 ## Architecture and technology choices
 
@@ -192,4 +192,4 @@ Plan Ruff, mypy, and pytest in CI once the scaffold exists. Codec integrations n
 | Timestamped annotations | Untimed labels/transcripts supported; reject unsupported time transformations | T5.1 documents import constraints; aligned formats need a later explicit design. |
 | Research compatibility | Paper configuration, documented reference differences, independent implementation | T3.5 records reference revision and checks discrete envelope behavior; no training/accuracy claims. |
 
-No database migration or deployed rollout is needed for this empty repository. Configuration and export schema identifiers are compatibility mechanisms, not separate application releases. Future breaking changes require explicit migration/rejection behavior and documentation. After this documentation task, the first implementation work is the typed data/configuration foundation and tested WAV ingestion; implementation requires a subsequent instruction.
+No database migration or deployed rollout is needed. Configuration and export schema identifiers are compatibility mechanisms. Future breaking changes require explicit migration/rejection behavior and documentation. The user has authorized this independent guided implementation; remaining acceptance work is recorded in TASKS.md.
