@@ -1,128 +1,178 @@
-import json
-import time
+"""WaveForge Simple v2 entry-point and single-file acceptance checks."""
+
+import io
 from pathlib import Path
 
 import numpy as np
+import pytest
 import soundfile as sf
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from waveforge.config import Output, PipelineConfig
-from waveforge.datasets import record
-from waveforge.jobs import status
-from waveforge.state import Editor
+from waveforge.audio import AudioBuffer
+from waveforge.simple import available, configuration, render, wav_bytes
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
-def button(app, label):
-    return next(b for b in app.button if b.label == label)
+def fixture_audio() -> AudioBuffer:
+    t = np.arange(16000, dtype=np.float32) / 16000
+    samples = np.stack(
+        (0.25 * np.sin(2 * np.pi * 220 * t), 0.15 * np.sin(2 * np.pi * 440 * t))
+    ).astype(np.float32)
+    return AudioBuffer(samples, 16000)
 
 
-def test_empty_data_gate_and_library(monkeypatch, tmp_path):
-    monkeypatch.setenv("WAVEFORGE_DATA", str(tmp_path / "app-data"))
-    app = AppTest.from_file(str(APP)).run(timeout=30)
-    assert not app.exception
-    assert button(app, "Continue to pipelines →").disabled
-    app.session_state.screen = 1
-    app.run()
-    button(app, "＋ New pipeline").click().run()
-    assert not app.exception
-    assert app.session_state.screen == 2
-    assert app.session_state.editor.dirty
-    assert button(app, "Save augmentation").disabled
-    app.toggle[0].set_value(True).run()
-    assert app.session_state.editor.pending
-    assert not button(app, "Save augmentation").disabled
-    assert button(app, "Save pipeline…").disabled
-    button(app, "Save augmentation").click().run()
-    assert not app.session_state.editor.pending
-    button(app, "Save pipeline…").click().run()
-    assert not list((tmp_path / "app-data" / "pipelines").glob("*.json"))
-    button(app, "Cancel").click().run()
-    assert app.session_state.editor.dirty
-    button(app, "Save pipeline…").click().run()
-    button(app, "Confirm save").click().run()
-    assert not app.exception
-    assert not app.session_state.editor.dirty
+def reread(data: bytes) -> np.ndarray:
+    values, rate = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+    assert rate in (16000, 44100)
+    return values.T
 
 
-def test_review_run_cancel_does_not_submit(monkeypatch, tmp_path):
-    monkeypatch.setenv("WAVEFORGE_DATA", str(tmp_path / "app-data"))
-    path = tmp_path / "tone.wav"
-    sf.write(path, np.sin(np.arange(4000) * 0.03), 16000)
+def test_entrypoint_empty_and_bad_file(monkeypatch):
     app = AppTest.from_file(str(APP)).run()
-    app.session_state.records = [record(path)]
-    app.session_state.editor = Editor(PipelineConfig(output=Output(split_ratios=(1, 0, 0))))
-    app.session_state.screen = 3
-    app.run(timeout=30)
     assert not app.exception
-    button(app, "Review and confirm run…").click().run()
-    assert not app.exception
-    assert not list((tmp_path / "app-data" / "runs").glob("*"))
-    button(app, "Cancel run confirmation").click().run()
-    assert app.session_state.screen == 3
+    assert not app.button
 
+    class Upload:
+        name = "broken.wav"
 
-def test_invalid_pipeline_information_blocks_persistence(monkeypatch, tmp_path):
-    monkeypatch.setenv("WAVEFORGE_DATA", str(tmp_path / "app-data"))
+        def getvalue(self):
+            return b"not a wav"
+
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: Upload())
     app = AppTest.from_file(str(APP)).run()
-    app.session_state.editor = Editor(PipelineConfig(seed=2**60))
-    app.session_state.screen = 2
-    app.run()
-    assert not app.exception  # large valid seeds are edited losslessly as integer text
-    next(t for t in app.text_input if t.label == "Pipeline name").set_value("").run()
-    assert button(app, "Save pipeline…").disabled
-    assert app.session_state.workspace_invalid
-    next(t for t in app.text_input if t.label == "Pipeline name").set_value("Valid name").run()
-    assert not button(app, "Save pipeline…").disabled
+    assert not app.exception
+    assert any("Không mở được file" in e.value for e in app.error)
+    assert not any(b.label == "Lưu file WAV" for b in app.button)
 
 
-def test_five_screen_end_to_end(monkeypatch, tmp_path):
-    monkeypatch.setenv("WAVEFORGE_DATA", str(tmp_path / "app-data"))
-    inputs = tmp_path / "inputs"
-    inputs.mkdir()
-    sf.write(inputs / "tone.wav", np.sin(np.arange(4000) * 0.03).astype(np.float32), 16000)
-    app = AppTest.from_file(str(APP)).run(timeout=30)
-    next(t for t in app.text_input if t.label == "Local dataset folder").set_value(
-        str(inputs)
-    ).run()
-    button(app, "Scan and validate folder").click().run(timeout=30)
-    assert not app.exception
-    assert len(app.session_state.records) == 1
-    button(app, "Continue to pipelines →").click().run()
-    button(app, "＋ New pipeline").click().run()
-    # Configure the single-source experiment through the actual output controls.
-    next(n for n in app.number_input if n.label == "Train fraction").set_value(1.0)
-    next(n for n in app.number_input if n.label == "Validation fraction").set_value(0.0)
-    next(n for n in app.number_input if n.label == "Test fraction").set_value(0.0)
-    button(app, "Apply output").click().run()
-    button(app, "FadeOutIn").click().run()
-    next(t for t in app.toggle if t.label == "Enable technique").set_value(True).run()
-    button(app, "Save augmentation").click().run()
-    button(app, "Save pipeline…").click().run()
-    button(app, "Confirm save").click().run()
-    button(app, "Generate preview").click().run(timeout=90)
-    assert not app.exception
-    assert "preview" in app.session_state
-    button(app, "Run pipeline →").click().run()
-    button(app, "Review and confirm run…").click().run()
-    button(app, "Confirm and start processing").click().run(timeout=30)
-    assert not app.exception
-    assert app.session_state.screen == 4, [error.value for error in app.error]
-    job = Path(app.session_state.job)
-    deadline = time.monotonic() + 90
-    while status(job)["state"] in ("pending", "running") and time.monotonic() < deadline:
-        time.sleep(0.1)
-    assert status(job)["state"] == "completed", (job / "worker.log").read_text()
-    app.run(timeout=30)
-    assert not app.exception
-    rows = [json.loads(line) for line in (job / "manifest.jsonl").read_text().splitlines()]
-    assert len(rows) == 2
-    from waveforge.exports import load_tensor
-
-    augmented = next(row for row in rows if row["variant"] == 0)
-    np.testing.assert_array_equal(
-        load_tensor(job / augmented["artifact"]), app.session_state.preview[2].features.values
+def test_two_steps_change_remove_and_exact_wav():
+    audio = fixture_audio()
+    source = "fixed-source"
+    first, first_wav = render(
+        audio, source, configuration(["speed", "noise"], {"speed": "Nhanh hơn", "noise": "Nhẹ"})
     )
-    button(app, "Recompute original and intermediate comparisons").click().run(timeout=30)
+    again, again_wav = render(
+        audio, source, configuration(["speed", "noise"], {"speed": "Nhanh hơn", "noise": "Nhẹ"})
+    )
+    assert first_wav == again_wav
+    np.testing.assert_array_equal(first.waveform.samples, reread(first_wav))
+    changed, changed_wav = render(
+        audio, source, configuration(["speed", "noise"], {"speed": "Chậm hơn", "noise": "Rõ"})
+    )
+    assert changed_wav != first_wav
+    assert changed.waveform.samples.shape[-1] != first.waveform.samples.shape[-1]
+    removed, removed_wav = render(audio, source, configuration(["speed"], {"speed": "Chậm hơn"}))
+    assert removed_wav != changed_wav
+    np.testing.assert_array_equal(removed.waveform.samples, reread(removed_wav))
+    np.testing.assert_array_equal(audio.samples, reread(wav_bytes(audio)))
+
+
+@pytest.mark.parametrize("kind", ["speed", "stretch", "noise", "rir", "fade", "specaugment"])
+def test_all_six_methods(kind, tmp_path):
+    audio = fixture_audio()
+    impulse = tmp_path / "impulse.wav"
+    sf.write(impulse, [1.0, 0.5, 0.25], 16000, subtype="FLOAT")
+    config = configuration([kind], {}, str(impulse))
+    result, data = render(audio, "fixed-source", config)
+    np.testing.assert_array_equal(result.waveform.samples, reread(data))
+    assert next(p for p in result.metadata["stages"] if p["stage"] == kind)["status"] == "applied"
+    if kind == "specaugment":
+        assert not np.array_equal(result.intermediates["features"], result.features.values)
+        np.testing.assert_array_equal(audio.samples, result.waveform.samples)
+    else:
+        assert not np.array_equal(audio.samples, result.waveform.samples)
+
+
+@pytest.mark.parametrize(
+    "kind,value",
+    [
+        ("trim", "5 giây đầu"),
+        ("channels", "Gộp mono"),
+        ("channels", "Kênh phải"),
+        ("rate", "44.1 kHz"),
+        ("normalize", "Đỉnh 90%"),
+    ],
+)
+def test_preprocessing(kind, value):
+    audio = AudioBuffer(np.tile(fixture_audio().samples, (1, 7)), 16000)
+    result, data = render(audio, "fixed-source", configuration([kind], {kind: value}))
+    np.testing.assert_array_equal(result.waveform.samples, reread(data))
+    if kind == "trim":
+        assert result.waveform.samples.shape[-1] == 5 * 16000
+    if kind == "channels":
+        assert result.waveform.samples.shape[0] == 1
+    if kind == "rate":
+        assert result.waveform.sample_rate == 44100
+    if kind == "normalize":
+        assert np.max(np.abs(result.waveform.samples)) == pytest.approx(0.9, abs=1e-6)
+
+
+def test_order_and_invalid_preset_block_old_result():
+    assert "trim" not in available(["speed"])
+    assert available(["specaugment"]) == []
+    with pytest.raises(ValueError, match="Trim interval"):
+        render(fixture_audio(), "fixed-source", configuration(["trim"], {"trim": "5 giây đầu"}))
+    with pytest.raises(ValueError, match="user-provided"):
+        configuration(["rir"], {})
+
+
+def test_app_edit_flow_never_keeps_old_current_media(monkeypatch, tmp_path):
+    """Exercise the actual app entry point and Streamlit reruns with one uploaded WAV."""
+    import streamlit as st
+
+    class Upload:
+        name = "tone.wav"
+
+        def getvalue(self):
+            return (tmp_path / "tone.wav").read_bytes()
+
+    sf.write(tmp_path / "tone.wav", fixture_audio().samples.T, 16000, subtype="FLOAT")
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: Upload())
+    app = AppTest.from_file(str(APP)).run(timeout=30)
     assert not app.exception
+    assert len(app.get("audio")) == 2
+    current_url = app.get("audio")[1].proto.url
+    assert len(app.get("download_button")) == 1
+
+    def press(label):
+        next(b for b in app.button if b.label == label).click().run(timeout=30)
+        assert not app.exception
+
+    press("＋ Thêm bước")
+    press("Đổi tốc độ (đổi cao độ)")
+    one_url = app.get("audio")[1].proto.url
+    assert one_url != current_url
+    press("＋ Thêm bước")
+    press("Thêm tiếng ồn trắng")
+    two_url = app.get("audio")[1].proto.url
+    assert two_url != one_url
+    next(r for r in app.radio if r.key == "choice-noise").set_value("Rõ").run(timeout=30)
+    assert app.get("audio")[1].proto.url != two_url
+    assert len(app.get("download_button")) == 1
+    next(b for b in app.button if b.key == "remove-noise").click().run(timeout=30)
+    assert len(app.get("audio")) == 2
+    assert len(app.get("download_button")) == 1
+
+
+def test_failed_edit_hides_current_audio_and_save(monkeypatch, tmp_path):
+    import streamlit as st
+
+    class Upload:
+        name = "short.wav"
+
+        def getvalue(self):
+            return (tmp_path / "short.wav").read_bytes()
+
+    sf.write(tmp_path / "short.wav", fixture_audio().samples.T, 16000, subtype="FLOAT")
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: Upload())
+    app = AppTest.from_file(str(APP)).run(timeout=30)
+    assert len(app.get("audio")) == 2
+    app.button[0].click().run(timeout=30)
+    next(b for b in app.button if b.label == "Cắt đoạn").click().run(timeout=30)
+    next(r for r in app.radio if r.key == "choice-trim").set_value("5 giây đầu").run(timeout=30)
+    assert not app.exception
+    assert len(app.get("audio")) == 1
+    assert not app.get("download_button")
+    assert any("Chưa tạo được bản đang chỉnh" in e.value for e in app.error)

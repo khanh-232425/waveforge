@@ -1,8 +1,12 @@
 # WaveForge product specification
 
-Status: product contract for the independent guided implementation. Implementation and verification evidence are tracked in [TASKS.md](TASKS.md) and [architecture record](docs/ARCHITECTURE.md); requirements here do not imply completed acceptance.
+Status: v1 research contract retained for the numerical engine. WaveForge Simple v2 adds the single-file interface contract below. The guided implementation is historical on this branch. Implementation and verification evidence are tracked in [TASKS.md](TASKS.md) and [architecture record](docs/ARCHITECTURE.md); requirements here do not imply completed acceptance.
 
 The guided branch uses five screens: Data selection → Pipeline library → Pipeline workspace → Review & run → Results. Augmentation edits, pipeline draft, saved JSON, and immutable confirmed run are separate states. Saving stage edits does not save the pipeline. Pipeline save/delete and processing run require explicit confirmation. Unapplied edits must be saved or explicitly discarded; running an unsaved draft never overwrites a saved pipeline. Grey/green indicate disabled/enabled techniques, an outline indicates selection, red indicates invalid settings, and amber indicates unapplied/unsaved changes.
+
+## WaveForge Simple v2 interface contract
+
+Simple v2 is a one-screen, single-file flow: open → append step → select a preset → compare original/current audio → download a new WAV. It has no dataset, saved-pipeline, or format-selection interface. The v1 engine, validation, and numerical conventions remain authoritative. An invalid file or processing error must withhold current playback and download. Every edit rerenders with the same source identity and deterministic seed; playback and download receive the same rendered float32 WAV bytes. Download does not overwrite the source. RIR needs an uploaded impulse response. Preprocessing is shown in its fixed numerical order; waveform stages append in chosen order; SpecAugment is last and displays real Log-Mel before/after images without implying waveform inversion. Presets are UI choices, not research recommendations. The core FadeOutIn research preset remains 16 segments and 0.02 ratio.
 
 ## 1. Purpose and scope
 

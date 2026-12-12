@@ -1,3 +1,3 @@
-from waveforge.ui import main
+from waveforge.simple import main
 
 main()

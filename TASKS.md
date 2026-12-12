@@ -1,3 +1,12 @@
+## WaveForge Simple v2 scope
+
+- [x] Replace the entry point with a one-screen open → steps → compare → WAV flow using the v1 engine.
+- [x] Expose four preprocessing operations and all six augmentations through named presets, including RIR upload and actual SpecAugment feature images.
+- [x] Share rendered float32 WAV bytes between current playback and download; clear current playback/download on rerender or error.
+- [ ] Complete browser playback and download acceptance on the target machine; automated entry-point and byte round-trip evidence is recorded in the final task report.
+
+The v1 research backlog below remains historical for this branch.
+
 # WaveForge development roadmap
 
 Status: independent guided implementation on publication branch `waveforge_v1`. The core, worker, exports, and five-screen UI have been implemented; acceptance checks are in progress. Checkboxes below remain evidence gates, not a count of files written. These stages deliver **one integrated application**.
