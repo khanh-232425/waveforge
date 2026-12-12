@@ -8,6 +8,8 @@ The guided branch uses five screens: Data selection → Pipeline library → Pip
 
 Simple v2 is a one-screen, single-file flow: open → append step → select a preset → compare original/current audio → download a new WAV. It has no dataset, saved-pipeline, or format-selection interface. The v1 engine, validation, and numerical conventions remain authoritative. An invalid file or processing error must withhold current playback and download. Every edit rerenders with the same source identity and deterministic seed; playback and download receive the same rendered float32 WAV bytes. Download does not overwrite the source. RIR needs an uploaded impulse response. Preprocessing is shown in its fixed numerical order; waveform stages append in chosen order; SpecAugment is last and displays real Log-Mel before/after images without implying waveform inversion. Presets are UI choices, not research recommendations. The core FadeOutIn research preset remains 16 segments and 0.02 ratio.
 
+The upload size limit is 128 MB per file. Simple v2 accepts at most 32 million decoded samples summed over channels; compressed file size does not predict this count. The limit must be explained clearly when exceeded. Internal Log-Mel features use a 512-sample hop and a 40-million-element guard in this interface.
+
 ## 1. Purpose and scope
 
 WaveForge will convert audio recordings into numerical tensors through inspectable, configurable, reproducible processing pipelines. Its users are audio researchers, machine-learning practitioners, and students. The initial deployment is a local, single-user browser application supporting workstation datasets containing thousands of recordings.

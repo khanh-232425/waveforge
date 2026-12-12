@@ -28,6 +28,9 @@ from waveforge.pipeline import PipelineResult, execute
 from waveforge.visualization import feature_figure
 
 ROOT = Path.cwd() / ".cache" / "waveforge-simple"
+# Small compressed uploads can expand to millions of channel samples. This bound
+# covers about six minutes of stereo 44.1 kHz audio without changing v1 defaults.
+SIMPLE_MAX_SAMPLES = 32_000_000
 LABELS = {
     "trim": "Cắt đoạn",
     "channels": "Xử lý kênh",
@@ -132,12 +135,16 @@ def configuration(steps: list[str], choices: dict[str, str], rir_path: str = "")
                     frequency_width=min(width, 16),
                 )
             )
-    stages.insert(len(stages) - int("specaugment" in steps), Features())
+    # The UI needs features only for SpecAugment. A 512-sample hop bounds the
+    # otherwise unnecessary STFT allocation for long single-file WAV renders.
+    stages.insert(len(stages) - int("specaugment" in steps), Features(hop=512))
     return PipelineConfig(
         name="WaveForge Simple v2",
         preprocessing=prep,
         stages=tuple(stages),
         output=Output(representation="features"),
+        max_samples=SIMPLE_MAX_SAMPLES,
+        max_feature_elements=40_000_000,
     )
 
 
@@ -189,10 +196,18 @@ def main() -> None:
         st.session_state.simple_adding = False
     try:
         source = remember_upload(data, upload.name, "sources")
-        original, metadata = decode(source)
+        original, metadata = decode(source, max_samples=SIMPLE_MAX_SAMPLES)
     except Exception as error:
-        st.error(f"Không mở được file: {error}")
+        detail = str(error)
+        if "Decoded audio exceeds sample resource limit" in detail:
+            detail = (
+                "Âm thanh sau giải mã vượt 32 triệu mẫu tính tổng các kênh; hãy dùng đoạn ngắn hơn."
+            )
+        st.error(f"Không mở được file: {detail}")
         return
+    st.caption(
+        "Giới hạn: 128 MB khi tải lên; tối đa 32 triệu mẫu sau giải mã (tính tổng các kênh)."
+    )
     st.caption(
         f"{upload.name} · {metadata['duration']:.2f} giây · {original.sample_rate:,} Hz · {original.samples.shape[0]} kênh"
     )

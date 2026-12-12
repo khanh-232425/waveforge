@@ -2,6 +2,8 @@
 
 The `app.py` entry point now calls `waveforge.simple`. This UI maps named presets to immutable v1 `PipelineConfig` objects and calls the shared `execute` engine. Streamlit reruns render synchronously; playback and download slots are cleared before processing. `soundfile` encodes one float32 WAV byte stream that is shared by playback and download. The source hash supplies the stable RNG source context. SpecAugment retains the actual feature arrays for its before/after plots; the WAV is the waveform before feature masking. The v1 five-screen design below is historical for this branch.
 
+Simple v2 sets its own 32-million-sample decoded input cap while leaving the v1 default unchanged. Its internal Log-Mel feature stage uses a 512-sample hop and a 40-million-element feature guard, allowing ordinary multi-minute compressed files through the shared engine without removing SpecAugment support. These features are displayed only when SpecAugment is selected.
+
 # WaveForge technical architecture
 
 Status: original design rationale, now being maintained independently on `waveforge_v1`. The guided screen structure and concrete decisions in [architecture record](docs/ARCHITECTURE.md) supersede proposed defaults/layout below where explicitly noted. Actual verification is recorded in [TASKS.md](TASKS.md).

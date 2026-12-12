@@ -3,6 +3,7 @@
 - [x] Replace the entry point with a one-screen open → steps → compare → WAV flow using the v1 engine.
 - [x] Expose four preprocessing operations and all six augmentations through named presets, including RIR upload and actual SpecAugment feature images.
 - [x] Share rendered float32 WAV bytes between current playback and download; clear current playback/download on rerender or error.
+- [x] Accept a 2.7 MB, three-minute stereo MP3 by bounding decoded samples and internal feature work appropriately; show the decoded-audio limit in the interface.
 - [ ] Complete browser playback and download acceptance on the target machine; automated entry-point and byte round-trip evidence is recorded in the final task report.
 
 The v1 research backlog below remains historical for this branch.

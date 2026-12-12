@@ -1,6 +1,8 @@
 """WaveForge Simple v2 entry-point and single-file acceptance checks."""
 
 import io
+import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -9,8 +11,8 @@ import soundfile as sf
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from waveforge.audio import AudioBuffer
-from waveforge.simple import available, configuration, render, wav_bytes
+from waveforge.audio import AudioBuffer, decode
+from waveforge.simple import SIMPLE_MAX_SAMPLES, available, configuration, render, wav_bytes
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -176,3 +178,47 @@ def test_failed_edit_hides_current_audio_and_save(monkeypatch, tmp_path):
     assert len(app.get("audio")) == 1
     assert not app.get("download_button")
     assert any("Chưa tạo được bản đang chỉnh" in e.value for e in app.error)
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg is required for MP3 fixture")
+def test_small_three_minute_mp3_opens_in_app(monkeypatch, tmp_path):
+    """A 2.7 MB stereo MP3 expands past the v1 eight-million-sample limit."""
+    path = tmp_path / "three-minutes.mp3"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=220:sample_rate=44100:duration=180",
+            "-filter_complex",
+            "pan=stereo|c0=c0|c1=c0",
+            "-codec:a",
+            "libmp3lame",
+            "-b:a",
+            "128k",
+            "-y",
+            str(path),
+        ],
+        check=True,
+        timeout=30,
+    )
+    assert 2_000_000 < path.stat().st_size < 3_000_000
+    audio, _ = decode(path, max_samples=SIMPLE_MAX_SAMPLES)
+    assert 8_000_000 < audio.samples.size < SIMPLE_MAX_SAMPLES
+
+    class Upload:
+        name = path.name
+
+        def getvalue(self):
+            return path.read_bytes()
+
+    monkeypatch.setattr(st, "file_uploader", lambda *args, **kwargs: Upload())
+    app = AppTest.from_file(str(APP)).run(timeout=60)
+    assert not app.exception
+    assert not app.error
+    assert len(app.get("audio")) == 2
+    assert len(app.get("download_button")) == 1
