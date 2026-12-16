@@ -1,3 +1,11 @@
+## Simple UI redesign scope
+
+- [x] One-screen English flow with a single A/B player, ordered editable chips, one effect panel, Preview / Apply / Cancel, and new-file WAV download.
+- [x] Show real paired Log-Mel examples for all ten techniques; mark SpecAugment's actual masks and explain its visual-only WAV behavior.
+- [x] Add light cream/blue/peach styling, hover/press/focus feedback, reduced-motion handling, and processing/error controls.
+- [x] Browser acceptance with a synthetic WAV: two effects, A/B timestamp clamp, edit/remove, Preview/Cancel, exact downloaded WAV bytes, SpecAugment visual masking, and keyboard focus ring.
+- [ ] Physical audible playback assessment; browser Play/Pause and progressing timestamp were observed, but audio loopback was unavailable in this session.
+
 ## WaveForge Simple v2 scope
 
 - [x] Replace the entry point with a one-screen open → steps → compare → WAV flow using the v1 engine.
