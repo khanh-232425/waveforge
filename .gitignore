@@ -218,3 +218,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local WaveForge inputs, exports and system files
+.DS_Store
+/exports/
+/.cache/
+/data/
+*.wav
+*.flac
+*.mp3
+*.npz
+*.npy
+*.pt

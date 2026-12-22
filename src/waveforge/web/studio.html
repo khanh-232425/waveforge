@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>WaveForge</title
+  ><link rel="stylesheet" href="studio.css" />
+  <header>
+    <svg width="36" height="36" viewBox="0 0 36 36">
+      <path
+        d="M3 15v6m6-12v18m6-23v28m6-21v14m6-17v20m6-13v6"
+        stroke="#65edcc"
+        stroke-width="3"
+        stroke-linecap="round"
+      /></svg
+    ><strong>WaveForge</strong><span>Audio studio</span
+    ><button id="save" class="primary" disabled>↓　Export batch</button>
+  </header>
+  <main>
+    <aside>
+      <h2>Clips <small id="count">0</small></h2>
+      <input id="files" multiple type="file" hidden /><button id="add">
+        ＋　Import audio
+      </button>
+      <p>10 seconds per clip · Drop files here</p>
+      <div id="list"></div>
+    </aside>
+    <section>
+      <div class="row">
+        <h1 id="titleText">Compare audio</h1>
+        <small id="state">Ready to import</small>
+      </div>
+      <div id="info">Import clips to start comparing.</div>
+      <div id="plots"></div>
+      <footer>Log-Mel · Channel mean <i></i> −100 to +20 dB</footer>
+      <p id="message" role="status"></p>
+    </section>
+    <aside>
+      <h2>Processing chain</h2>
+      <form id="controls">
+        <select aria-label="Add operation" id="choose">
+          <option value="">＋　Add operation</option>
+        </select>
+        <div id="chain"></div>
+        <hr />
+        <label
+          >Output length<select id="policy">
+            <option>Natural duration</option>
+            <option>Fixed · 10 seconds</option>
+          </select></label
+        >
+        <p id="hint"></p>
+        <label
+          >Random seed<input
+            id="seed"
+            required
+            type="number"
+            min="0"
+            max="999999999"
+            value="42" /></label
+        ><button class="primary" id="apply">Apply changes</button>
+      </form>
+    </aside>
+  </main>
+  <script src="studio.js"></script>
+</html>
