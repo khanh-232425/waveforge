@@ -1,25 +1,46 @@
-# WaveForge Simple
+# WaveForge
 
-WaveForge Simple is a one-screen audio editor for one recording. Open a file, compare **Original** and **Edited** in one player, add an effect, then **Save WAV**. It uses the WaveForge v1 audio engine.
+Prepare reproducible batches of 10-second audio clips for research. Listen to the original and edited signals, compare their Log-Mel spectrograms, and export the same processing chain across a dataset. Audio stays on your machine.
 
-## Run locally
+![Original and edited audio with masked Log-Mel features](docs/studio.png)
 
-Use Python 3.12, [uv](https://docs.astral.sh/uv/), and FFmpeg/ffprobe for MP3, M4A, MP4, or multi-track containers:
+## Launch
+
+Install Python 3.12 and [uv](https://docs.astral.sh/uv/). Install FFmpeg and ffprobe for additional compressed formats and video audio. From the repository root run
 
 ```sh
-uv sync --locked
-uv run --locked streamlit run app.py
+uv run --locked --no-dev python app.py
 ```
 
-Open [localhost:8551](http://localhost:8551). The upload control allows 128 MB per file; decoded audio is limited to 32 million samples across channels (about six minutes of stereo 44.1 kHz audio).
+Open [localhost:8551](http://localhost:8551). Keep the terminal running. The server listens on loopback only. Use trusted local media. Reloading clears the browser's clip list and settings.
 
-## Use it
+For a quick demo, run `uv run --locked --no-dev python scripts/generate_demo.py` once and import the three synthetic stereo clips in `.cache/demo-inputs/`.
 
-- **Open Audio** with WAV, MP3, FLAC, M4A, or MP4. **Change File** starts a new edit. The original file is never modified.
-- Use the one player to play, seek, and switch **Original / Edited**. Switching keeps the timestamp and clamps it if the other version is shorter.
-- **Add Effect** opens one panel. Pick a technique, choose a preset, and inspect a real Before / After spectrogram example from up to the first 12 seconds of your audio. **Preview** plays the candidate; **Apply Effect** adds it as a chip; **Cancel** leaves the applied chain unchanged. Click a chip to edit it or × to remove it.
-- **Save WAV** downloads a new float32 WAV from the exact rendered bytes the Edited player uses. It is disabled during a candidate preview or if the applied render fails.
+## Workflow
 
-The available steps are Trim Audio, Choose Channels, Sample Rate, Balance Volume, Change Speed (changes pitch), Stretch Time (preserves pitch), Add White Noise, Room Reverb, Fade Down & Up, and Mask the Spectrogram (SpecAugment). Room presets use deterministic synthetic impulse responses; **My Room File** accepts a user-supplied WAV/FLAC impulse response. The spectrogram examples use the same source clip, frequency coordinates, and color scale within each Before / After pair. SpecAugment fills masks with the feature minimum and outlines the masked time and frequency regions. Its visual preview is shown above the controls; it changes features only, so the WAV remains the preceding waveform.
+1. Drop files or choose **Import audio**. Each file must decode to exactly 10 seconds. The first audio track is used. Limits are 128 MiB and 8 million decoded sample values per input.
+2. Select a clip. Add trim, channel handling, resampling or normalization, then waveform effects in your preferred order. Each operation can appear once. Expand a row to edit it or use × to remove it.
+3. Choose natural duration or fixed 10 seconds and select **Apply changes**. Selecting another clip also applies the controls. Starting either player pauses the other. SpecAugment changes the plotted features only.
+4. **Export batch** writes a new directory under `exports/` in the launch directory. Each successful clip gets its own folder with float32 WAV, JSON settings and, for SpecAugment, NPZ features. Check the summary for failures. Files are processed sequentially and originals are untouched.
 
-Preprocessing follows trim → channels → resample → normalize and must be added before waveform effects. SpecAugment is the final step. [SPEC.md](SPEC.md) records the product contract, [PLAN.md](PLAN.md) the design choices, and [TASKS.md](TASKS.md) the verification status. The earlier research workbench remains in `src/waveforge/ui.py` but is not exposed in this interface.
+[See the fixed-duration batch result](docs/batch.png) · [Numerical behavior](docs/AUDIO.md) · [Development guide](AGENTS.md)
+
+## How it works
+
+The browser sends one file at a time to a local Python server. The editor and batch exporter share a NumPy, SciPy and librosa pipeline. A file fingerprint and seed determine random draws, so previews can be reproduced during export.
+
+- **Timing** · Speed perturbation changes pitch and duration together. Time stretch approximately preserves pitch.
+- **Acoustics** · Adjust white noise by SNR, convolve with a synthetic room impulse response, or create randomized FadeOutIn intervals.
+- **Features** · SpecAugment masks time frames and Mel bands after any end cropping or silence padding. The NPZ contains the actual masked tensor and physical coordinates.
+
+## Checks
+
+The full test suite uses the optional Torch exporter.
+
+```sh
+uv run --locked --extra torch pytest -q
+uv run --locked ruff check src tests scripts app.py
+uv run --locked ruff format --check src tests scripts app.py
+uv run --locked mypy src/waveforge
+node --check src/waveforge/web/studio.js
+```
