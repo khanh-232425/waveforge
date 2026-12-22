@@ -1,3 +1,6 @@
-from waveforge.simple import main
+"""Run the WaveForge studio from a checkout."""
 
-main()
+from waveforge.server import main
+
+if __name__ == "__main__":
+    main()

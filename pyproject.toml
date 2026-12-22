@@ -3,13 +3,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "waveforge-guided-ui"
+name = "waveforge"
 version = "0.1.0"
-description = "Independent guided audio research workbench"
+description = "Local batch audio preprocessing and augmentation studio"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "numpy>=2.2,<3", "scipy>=1.15,<2", "librosa==0.11.0",
-  "soundfile>=0.13,<0.14", "streamlit>=1.50,<2", "plotly>=6,<7",
+  "soundfile>=0.13,<0.14",
   "pydantic>=2.10,<3",
 ]
 
@@ -17,7 +17,7 @@ dependencies = [
 torch = ["torch>=2.6,<3"]
 
 [dependency-groups]
-dev = ["pytest>=8,<10", "ruff>=0.11", "mypy>=1.15", "psutil>=7"]
+dev = ["streamlit>=1.50,<2", "plotly>=6,<7", "pytest>=8,<10", "ruff>=0.11", "mypy>=1.15", "psutil>=7"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/waveforge"]

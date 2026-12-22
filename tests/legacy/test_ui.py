@@ -11,8 +11,7 @@ import soundfile as sf
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from waveforge.audio import AudioBuffer, decode
-from waveforge.simple import (
+from legacy.simple import (
     SIMPLE_MAX_SAMPLES,
     TITLES,
     Step,
@@ -22,9 +21,10 @@ from waveforge.simple import (
     render,
     wav_bytes,
 )
-from waveforge.simple_player import player_html
+from legacy.simple_player import player_html
+from waveforge.audio import AudioBuffer, decode
 
-APP = Path(__file__).resolve().parents[1] / "app.py"
+APP = Path(__file__).resolve().parent / "legacy_editor.py"
 
 
 def fixture_audio(seconds=1, channels=2) -> AudioBuffer:

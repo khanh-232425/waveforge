@@ -1,6 +1,6 @@
 import numpy as np
 
-from waveforge.visualization import feature_figure, statistics, waveform_figure
+from legacy.visualization import feature_figure, statistics, waveform_figure
 
 
 def test_display_reduction_uses_extrema_and_does_not_change_tensor():

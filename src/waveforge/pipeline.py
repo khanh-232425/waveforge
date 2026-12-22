@@ -29,14 +29,13 @@ def seed_for(root: int, source: str, segment: int, variant: int, stage: str, pur
 def environment() -> dict:
     versions: dict[str, str | None] = {}
     for package in (
-        "waveforge-guided-ui",
+        "waveforge",
         "numpy",
         "scipy",
         "librosa",
         "soundfile",
         "soxr",
         "torch",
-        "streamlit",
         "pydantic",
     ):
         try:
@@ -74,6 +73,7 @@ def execute(
     baseline: bool = False,
     retain: bool = False,
     preprocessed: bool = False,
+    fixed_seconds: int | None = None,
 ) -> PipelineResult:
     """Call with the same source/segment/variant context for preview/export parity."""
     config = PipelineConfig.model_validate_json(config.model_dump_json())
@@ -93,6 +93,18 @@ def execute(
     for stage in config.stages:
         entry: dict = {"stage": stage.kind, "configured": stage.model_dump(mode="json")}
         if isinstance(stage, Features):
+            if fixed_seconds is not None:
+                size = current.sample_rate * fixed_seconds
+                if size <= 0 or size * len(current.samples) > config.max_samples:
+                    raise ValueError("Invalid fixed output size")
+                delta = size - current.samples.shape[1]
+                entry["end_adjustment_samples"] = delta
+                samples = (
+                    np.pad(current.samples, ((0, 0), (0, delta)))
+                    if delta > 0
+                    else current.samples[:, :size]
+                )
+                current = replace(current, samples=samples)
             feature = extract(current, stage, config.max_feature_elements, retain_complex=retain)
             entry.update(status="applied", actual=feature.metadata)
         else:

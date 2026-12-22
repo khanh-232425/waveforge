@@ -1369,17 +1369,15 @@ wheels = [
 ]
 
 [[package]]
-name = "waveforge-guided-ui"
+name = "waveforge"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "librosa" },
     { name = "numpy" },
-    { name = "plotly" },
     { name = "pydantic" },
     { name = "scipy" },
     { name = "soundfile" },
-    { name = "streamlit" },
 ]
 
 [package.optional-dependencies]
@@ -1390,20 +1388,20 @@ torch = [
 [package.dev-dependencies]
 dev = [
     { name = "mypy" },
+    { name = "plotly" },
     { name = "psutil" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "streamlit" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "librosa", specifier = "==0.11.0" },
     { name = "numpy", specifier = ">=2.2,<3" },
-    { name = "plotly", specifier = ">=6,<7" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "scipy", specifier = ">=1.15,<2" },
     { name = "soundfile", specifier = ">=0.13,<0.14" },
-    { name = "streamlit", specifier = ">=1.50,<2" },
     { name = "torch", marker = "extra == 'torch'", specifier = ">=2.6,<3" },
 ]
 provides-extras = ["torch"]
@@ -1411,9 +1409,11 @@ provides-extras = ["torch"]
 [package.metadata.requires-dev]
 dev = [
     { name = "mypy", specifier = ">=1.15" },
+    { name = "plotly", specifier = ">=6,<7" },
     { name = "psutil", specifier = ">=7" },
     { name = "pytest", specifier = ">=8,<10" },
     { name = "ruff", specifier = ">=0.11" },
+    { name = "streamlit", specifier = ">=1.50,<2" },
 ]
 
 [[package]]
